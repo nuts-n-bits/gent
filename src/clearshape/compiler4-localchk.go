@@ -88,14 +88,18 @@ func lcCheckProgram1Of3CheckReservedName(astProgram AstProgram) (*Token, error) 
 	return nil, nil
 }
 
-func lcCheckProgram2Of3CheckCollisionAndUndefined(astProgram AstProgram) (
-	lcProg LcProgram, topLevelCollision []LcErrorTokenCollision, undefToks []Token,
+func lcCheckProgram2Of3CheckCollisionAndUndefinedAndBadWireName(astProgram AstProgram) (
+	lcProg LcProgram,
+	topLevelCollision []LcErrorTokenCollision,
+	undefToks []Token,
+	wireNamesBad []LcErrorIllegalWireName,
 ) {
 	tokenCollisions := []LcErrorTokenCollision{}
+	badWireNames := []LcErrorIllegalWireName{}
 	t := lcCheckTopLevelIdentCollision(astProgram.Typedefs, astProgram.Imports)
 	tokenCollisions = append(tokenCollisions, t...)
 	for _, astTopLevelTypedef := range astProgram.Typedefs {
-		lcCheckStructOrEnumFieldNamesRecursive(astTopLevelTypedef.TypeExpr, &tokenCollisions)
+		lcCheckStructOrEnumFieldNamesRecursive(astTopLevelTypedef.TypeExpr, &tokenCollisions, &badWireNames)
 	}
 	lcImports := map[string]AstImport{}
 	lcTlts := map[string]LcTypeExpr{}
@@ -113,36 +117,65 @@ func lcCheckProgram2Of3CheckCollisionAndUndefined(astProgram AstProgram) (
 		TopLevelDefs: lcTlts,
 	}
 	undefinedToks := lcCheckReferenceExist(lcProgram)
-	return lcProgram, tokenCollisions, undefinedToks
+	return lcProgram, tokenCollisions, undefinedToks, badWireNames
 }
 
-func lcCheckStructOrEnumFieldNamesRecursive(astType AstTypeExpr, tokenCollisions *[]LcErrorTokenCollision) {
+func lcCheckStructOrEnumFieldNamesRecursive(astType AstTypeExpr, tokenCollisions *[]LcErrorTokenCollision, badWireNames *[]LcErrorIllegalWireName) {
 	if astType.OneofStructDef != nil {
-		t := lcCheckStructOrEnumFieldNamesCore(*astType.OneofStructDef)
+		t, u := lcCheckStructOrEnumFieldNamesCore(*astType.OneofStructDef)
 		*tokenCollisions = append(*tokenCollisions, t...)
+		*badWireNames = append(*badWireNames, u...)
 		for _, subType := range *astType.OneofStructDef {
-			lcCheckStructOrEnumFieldNamesRecursive(subType.TypeExpr, tokenCollisions)
+			lcCheckStructOrEnumFieldNamesRecursive(subType.TypeExpr, tokenCollisions, badWireNames)
 		}
 	} else if astType.OneofEnumDef != nil {
-		t := lcCheckStructOrEnumFieldNamesCore(*astType.OneofEnumDef)
+		t, u := lcCheckStructOrEnumFieldNamesCore(*astType.OneofEnumDef)
 		*tokenCollisions = append(*tokenCollisions, t...)
+		*badWireNames = append(*badWireNames, u...)
 		for _, subType := range *astType.OneofEnumDef {
-			lcCheckStructOrEnumFieldNamesRecursive(subType.TypeExpr, tokenCollisions)
+			lcCheckStructOrEnumFieldNamesRecursive(subType.TypeExpr, tokenCollisions, badWireNames)
 		}
 	} else if astType.OneofTupleDef != nil {
 		for _, subType := range *astType.OneofTupleDef {
-			lcCheckStructOrEnumFieldNamesRecursive(subType, tokenCollisions)
+			lcCheckStructOrEnumFieldNamesRecursive(subType, tokenCollisions, badWireNames)
 		}
 	} else if astType.OneofMapOf != nil {
-		lcCheckStructOrEnumFieldNamesRecursive(*astType.OneofMapOf, tokenCollisions)
+		lcCheckStructOrEnumFieldNamesRecursive(*astType.OneofMapOf, tokenCollisions, badWireNames)
 	} else if astType.OneofListOf != nil {
-		lcCheckStructOrEnumFieldNamesRecursive(*astType.OneofListOf, tokenCollisions)
+		lcCheckStructOrEnumFieldNamesRecursive(*astType.OneofListOf, tokenCollisions, badWireNames)
 	}
 }
 
-func lcCheckStructOrEnumFieldNamesCore(lines []AstStructOrEnumLine) []LcErrorTokenCollision {
+type LcErrorIllegalWireName struct {
+	ErrT Token `json:"errT"`
+	Err  string `json:"err"`
+}
+
+// this function checks
+// - if wirenames contain a collision among them
+// - if normalized prognames contain a collision among them
+// - if wirenames conform to the wirename rule of ((0-9A-z_)+) (TODO)
+func lcCheckStructOrEnumFieldNamesCore(lines []AstStructOrEnumLine) ([]LcErrorTokenCollision, []LcErrorIllegalWireName) {
 	seenProgCamel := map[string][]Token{}
 	seenWire := map[string][]Token{}
+	retBadWireName := []LcErrorIllegalWireName{}
+	MAX_WIRENAME_LENGTH := 64
+	wireNameContainsIllegalChar := func(s string) (int, bool) {
+		for i, ch := range []byte(s) {
+			if byte('a') <= ch && ch <= byte('z') {
+				continue
+			} else if byte('A') <= ch && ch <= byte('Z') {
+				continue
+			} else if byte('0') <= ch && ch <= byte('9') {
+				continue
+			} else if ch == byte('_') || ch == byte('-') {
+				continue
+			} else {
+				return i, true
+			}
+		}
+		return 0, false
+	}
 	for _, line := range lines {
 		// compare with camel because camel is more easily collided. want to catch collision even if false pos.
 		// consider example: snake(err_400) and snake(err400) are both camel(err400)
@@ -151,11 +184,26 @@ func lcCheckStructOrEnumFieldNamesCore(lines []AstStructOrEnumLine) []LcErrorTok
 		seenProgCamel[camelProg] = append(seenProgCamel[camelProg], line.ProgName)
 		if line.WireName != nil {
 			seenWire[line.WireName.Data] = append(seenWire[line.WireName.Data], *line.WireName)
+			if len(line.WireName.Data) > MAX_WIRENAME_LENGTH {
+				retBadWireName = append(retBadWireName, LcErrorIllegalWireName{
+					ErrT: *line.WireName,
+					Err: fmt.Errorf("Wirename is too long (more than %d characters). Long wirenames will inflate serialized messages unnecessarily",
+						MAX_WIRENAME_LENGTH).Error(),
+				})
+			}
+			illegalPos, hasIllegalChar := wireNameContainsIllegalChar(line.WireName.Data)
+			if hasIllegalChar {
+				retBadWireName = append(retBadWireName, LcErrorIllegalWireName{
+					ErrT: *line.WireName,
+					Err:  fmt.Errorf("Wirename contains an illegal character at byte %d", illegalPos).Error(),
+				})
+			}
+
 		} else {
 			seenWire[camelProg] = append(seenProgCamel[camelProg], line.ProgName)
 		}
 	}
-	ret := []LcErrorTokenCollision{}
+	retTokColl := []LcErrorTokenCollision{}
 	for k, v := range seenProgCamel {
 		if len(v) < 2 {
 			continue
@@ -165,7 +213,7 @@ func lcCheckStructOrEnumFieldNamesCore(lines []AstStructOrEnumLine) []LcErrorTok
 			Err: fmt.Errorf("Multiple colliding prog names for (%s) in the same struct/enum definition. Remember "+
 				"that names mustn't collide after normalization is applied to them", k),
 		}
-		ret = append(ret, entry)
+		retTokColl = append(retTokColl, entry)
 	}
 	for k, v := range seenWire {
 		if len(v) < 2 {
@@ -177,9 +225,9 @@ func lcCheckStructOrEnumFieldNamesCore(lines []AstStructOrEnumLine) []LcErrorTok
 				"that if a wire name is not provided, the prog name is coerced into wire name by transforming "+
 				"it into camelCase", k),
 		}
-		ret = append(ret, entry)
+		retTokColl = append(retTokColl, entry)
 	}
-	return ret
+	return retTokColl, retBadWireName
 }
 
 // returns a list of tokens that is undefined references. len = 0 means no error.

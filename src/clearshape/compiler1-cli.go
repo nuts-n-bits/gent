@@ -8,14 +8,14 @@ import (
 )
 
 type ProgramCliParameters struct {
-	tsOut         string
-	mlOut         string
-	goOut         string
+	tsOut     string
+	mlOut     string
+	goOut     string
 	goPackage string
-	verb          string
-	name          string
-	rest          []string
-	indent        string
+	verb      string
+	name      string
+	rest      []string
+	indent    string
 }
 
 func hfcliParseArgs(args []string) ProgramCliParameters {
@@ -126,10 +126,10 @@ func build(args ProgramCliParameters) {
 	if args.goOut != "" {
 		fltProgram := fltFlattenProgram(lnkProgram)
 		if args.goPackage == "" {
-			log.Fatal("--go-package must be present when --go-out is specified");
+			log.Fatal("--go-package must be present when --go-out is specified")
 		}
-		program := cggoProgram(fltProgram, indent, "\n", args.goPackage);
-		writeFile(args.goOut, program);
+		program := cggoProgram(fltProgram, indent, "\n", args.goPackage)
+		writeFile(args.goOut, program)
 	}
 }
 
@@ -179,13 +179,16 @@ func show_lc(args ProgramCliParameters) {
 	if err != nil {
 		log.Fatalf("ERR: %s (at %#v)", err.Error(), errT)
 	}
-	programLc, topLevelCollisions, undefinedRefs := lcCheckProgram2Of3CheckCollisionAndUndefined(astProgram)
-	if len(topLevelCollisions) > 0 || len(undefinedRefs) > 0 {
+	programLc, topLevelCollisions, undefinedRefs, badWireNames := lcCheckProgram2Of3CheckCollisionAndUndefinedAndBadWireName(astProgram)
+	if len(topLevelCollisions) > 0 || len(undefinedRefs) > 0 || len(badWireNames) > 0 {
 		if len(topLevelCollisions) > 0 {
 			log.Printf("\n\nDetected %d duplicate identifiers: %#v\n", len(topLevelCollisions), topLevelCollisions)
 		}
 		if len(undefinedRefs) > 0 {
 			log.Printf("\n\nDetected %d undefined references: %#v\n", len(undefinedRefs), undefinedRefs)
+		}
+		if len(badWireNames) > 0 {
+			log.Printf("\n\nDetected %d bad wire names: %#v\n", len(badWireNames), badWireNames)
 		}
 		log.Fatalf("exiting due to previous error(s)")
 	}

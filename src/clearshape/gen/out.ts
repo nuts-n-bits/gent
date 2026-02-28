@@ -1,350 +1,15 @@
-export type __C = { [_: string]: string }
+export type __B = [
+    string,
+    boolean,
+]
 
-export type __D = string[]
-
-export type __A = {
-    session: string,
-    name: {
-        s: string,
-    }[],
-    name2: string[],
-    time2?: undefined | string,
-    time4?: undefined | {
-        y: bigint,
-        m: bigint,
-        d: bigint,
-    },
-    technicalIdentifier: { [_: string]: bigint },
-    another?: undefined | __B,
-    str: {
-        struct: string,
-        struct2: string,
-    },
-    enu: {
-        struct: string
-    } | {
-        struct2: string
-    },
-}
-
-export type __B = {
-    s: __A,
-    v: [
-        string,
-        string,
-    ],
-    c: [
-        bigint,
-        string,
-    ],
-    d: [string],
-    map: { [_: string]: __A },
-    bin: { [_: string]: Uint8Array[] },
-}
-
-export class A {
-    static fromJson(a: string): __A | Error {
-        try { 
-            const obj = JSON.parse(a);
-            return this.fromJsonCore(obj);
-        } catch(e) {
-            if (!(e instanceof Error)) { return new Error("caught non error"); }
-            return e;
-        }
-        
-    }
-    
-    static fromJsonCore(a: $J): __A | Error {
-        const parser = (a: $J) => {
-            if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing struct"); }
-            const copycat = { ...a };
-            // for each field: create parsers
-            const parserSession = $parseString;
-            const parserName = (a: $J) => {
-                if (!(a instanceof Array)) { return new Error("expected array while parsing list"); }
-                const coll = [] as {
-                    s: string,
-                }[];
-                const parser = (a: $J) => {
-                    if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing struct"); }
-                    const copycat = { ...a };
-                    // for each field: create parsers
-                    const parserS = $parseString;
-                    // for required fields only: check presence
-                    if (copycat["s"] === undefined) { return new Error("required field 's' (wire name '" + "s" + "') is undefined") }
-                    // for each field: parse, respecting requiredness, early return on error
-                    const parsedS = parserS(copycat["s"]);
-                    if (parsedS instanceof Error) { return new Error("error when parsing field s (wire name '" + "s" + "')", { cause: parsedS }); }
-                    // for each field: delete field from copycat object
-                    delete copycat["s"];
-                    if (Object.keys(copycat).length > 0) { return new Error("unknown fields present: " + Object.keys(copycat).join(", ")); }
-                    return {
-                        s: parsedS, 
-                    }
-                };
-                for (const elem of a) {
-                    const parsed = parser(elem);
-                    if (parsed instanceof Error) { return new Error("failed to parse list inner type", { cause: parsed }); } 
-                    coll.push(parsed);
-                }
-                return coll;
-            };
-            const parserName2 = (a: $J) => {
-                if (!(a instanceof Array)) { return new Error("expected array while parsing list"); }
-                const coll = [] as string[];
-                const parser = $parseString;
-                for (const elem of a) {
-                    const parsed = parser(elem);
-                    if (parsed instanceof Error) { return new Error("failed to parse list inner type", { cause: parsed }); } 
-                    coll.push(parsed);
-                }
-                return coll;
-            };
-            const parserTime2 = $parseString;
-            const parserTime4 = (a: $J) => {
-                if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing struct"); }
-                const copycat = { ...a };
-                // for each field: create parsers
-                const parserY = $parseI64;
-                const parserM = $parseI64;
-                const parserD = $parseI64;
-                // for required fields only: check presence
-                if (copycat["y"] === undefined) { return new Error("required field 'y' (wire name '" + "y" + "') is undefined") }
-                if (copycat["m"] === undefined) { return new Error("required field 'm' (wire name '" + "m" + "') is undefined") }
-                if (copycat["d"] === undefined) { return new Error("required field 'd' (wire name '" + "d" + "') is undefined") }
-                // for each field: parse, respecting requiredness, early return on error
-                const parsedY = parserY(copycat["y"]);
-                if (parsedY instanceof Error) { return new Error("error when parsing field y (wire name '" + "y" + "')", { cause: parsedY }); }
-                const parsedM = parserM(copycat["m"]);
-                if (parsedM instanceof Error) { return new Error("error when parsing field m (wire name '" + "m" + "')", { cause: parsedM }); }
-                const parsedD = parserD(copycat["d"]);
-                if (parsedD instanceof Error) { return new Error("error when parsing field d (wire name '" + "d" + "')", { cause: parsedD }); }
-                // for each field: delete field from copycat object
-                delete copycat["y"];
-                delete copycat["m"];
-                delete copycat["d"];
-                if (Object.keys(copycat).length > 0) { return new Error("unknown fields present: " + Object.keys(copycat).join(", ")); }
-                return {
-                    y: parsedY, 
-                    m: parsedM, 
-                    d: parsedD, 
-                }
-            };
-            const parserTechnicalIdentifier = (a: $J) => {
-                if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing map"); }
-                const coll = {} as { [i: string]: bigint };
-                const parser = $parseI64;
-                for (const k in a) {
-                    const parsed = parser(a[k]!);
-                    if (parsed instanceof Error) { return new Error("failed to parse map's inner type", { cause: parsed }); } 
-                    coll[k] = parsed;
-                }
-                return coll;
-            };
-            const parserAnother = (a: $J) => B.fromJsonCore(a);
-            const parserStr = (a: $J) => {
-                if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing struct"); }
-                const copycat = { ...a };
-                // for each field: create parsers
-                const parserStruct = $parseString;
-                const parserStruct2 = $parseString;
-                // for required fields only: check presence
-                if (copycat["struct"] === undefined) { return new Error("required field 'struct' (wire name '" + "struct" + "') is undefined") }
-                if (copycat["struct2"] === undefined) { return new Error("required field 'struct2' (wire name '" + "struct2" + "') is undefined") }
-                // for each field: parse, respecting requiredness, early return on error
-                const parsedStruct = parserStruct(copycat["struct"]);
-                if (parsedStruct instanceof Error) { return new Error("error when parsing field struct (wire name '" + "struct" + "')", { cause: parsedStruct }); }
-                const parsedStruct2 = parserStruct2(copycat["struct2"]);
-                if (parsedStruct2 instanceof Error) { return new Error("error when parsing field struct2 (wire name '" + "struct2" + "')", { cause: parsedStruct2 }); }
-                // for each field: delete field from copycat object
-                delete copycat["struct"];
-                delete copycat["struct2"];
-                if (Object.keys(copycat).length > 0) { return new Error("unknown fields present: " + Object.keys(copycat).join(", ")); }
-                return {
-                    struct: parsedStruct, 
-                    struct2: parsedStruct2, 
-                }
-            };
-            const parserEnu = (a: $J) => {
-                type retType = {
-                    struct: string
-                } | {
-                    struct2: string
-                };
-                if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing enum"); }
-                const entries = Object.entries(a);
-                if (entries.length !== 1) { return new Error("enum values must contain exactly 1 field"); } 
-                const [k, v] = entries[0]!;
-                switch (k) {
-                case "struct": 
-                    const parserStruct = $parseString;
-                    const parsedStruct = parserStruct(v);
-                    return { struct: parsedStruct } as retType; 
-                break;
-                case "struct2": 
-                    const parserStruct2 = $parseString;
-                    const parsedStruct2 = parserStruct2(v);
-                    return { struct2: parsedStruct2 } as retType; 
-                break;
-                default: 
-                    return new Error("unknown variant name while parsing enum, expected one of " + [
-                        "struct ('" + "struct" + "')",
-                        "struct2 ('" + "struct2" + "')",
-                    ].join(" / "));
-                }
-            };
-            // for required fields only: check presence
-            if (copycat["s"] === undefined) { return new Error("required field 'session' (wire name '" + "s" + "') is undefined") }
-            if (copycat["n"] === undefined) { return new Error("required field 'name' (wire name '" + "n" + "') is undefined") }
-            if (copycat["n2"] === undefined) { return new Error("required field 'name2' (wire name '" + "n2" + "') is undefined") }
-            if (copycat["ti"] === undefined) { return new Error("required field 'technicalIdentifier' (wire name '" + "ti" + "') is undefined") }
-            if (copycat["str"] === undefined) { return new Error("required field 'str' (wire name '" + "str" + "') is undefined") }
-            if (copycat["enu"] === undefined) { return new Error("required field 'enu' (wire name '" + "enu" + "') is undefined") }
-            // for each field: parse, respecting requiredness, early return on error
-            const parsedSession = parserSession(copycat["s"]);
-            if (parsedSession instanceof Error) { return new Error("error when parsing field session (wire name '" + "s" + "')", { cause: parsedSession }); }
-            const parsedName = parserName(copycat["n"]);
-            if (parsedName instanceof Error) { return new Error("error when parsing field name (wire name '" + "n" + "')", { cause: parsedName }); }
-            const parsedName2 = parserName2(copycat["n2"]);
-            if (parsedName2 instanceof Error) { return new Error("error when parsing field name2 (wire name '" + "n2" + "')", { cause: parsedName2 }); }
-            const parsedTime2 = copycat["t2"] === undefined ? undefined : parserTime2(copycat["t2"]);
-            if (parsedTime2 instanceof Error) { return new Error("error when parsing field time2 (wire name '" + "t2" + "')", { cause: parsedTime2 }); }
-            const parsedTime4 = copycat["t4"] === undefined ? undefined : parserTime4(copycat["t4"]);
-            if (parsedTime4 instanceof Error) { return new Error("error when parsing field time4 (wire name '" + "t4" + "')", { cause: parsedTime4 }); }
-            const parsedTechnicalIdentifier = parserTechnicalIdentifier(copycat["ti"]);
-            if (parsedTechnicalIdentifier instanceof Error) { return new Error("error when parsing field technicalIdentifier (wire name '" + "ti" + "')", { cause: parsedTechnicalIdentifier }); }
-            const parsedAnother = copycat["a"] === undefined ? undefined : parserAnother(copycat["a"]);
-            if (parsedAnother instanceof Error) { return new Error("error when parsing field another (wire name '" + "a" + "')", { cause: parsedAnother }); }
-            const parsedStr = parserStr(copycat["str"]);
-            if (parsedStr instanceof Error) { return new Error("error when parsing field str (wire name '" + "str" + "')", { cause: parsedStr }); }
-            const parsedEnu = parserEnu(copycat["enu"]);
-            if (parsedEnu instanceof Error) { return new Error("error when parsing field enu (wire name '" + "enu" + "')", { cause: parsedEnu }); }
-            // for each field: delete field from copycat object
-            delete copycat["s"];
-            delete copycat["n"];
-            delete copycat["n2"];
-            delete copycat["t2"];
-            delete copycat["t4"];
-            delete copycat["ti"];
-            delete copycat["a"];
-            delete copycat["str"];
-            delete copycat["enu"];
-            if (Object.keys(copycat).length > 0) { return new Error("unknown fields present: " + Object.keys(copycat).join(", ")); }
-            return {
-                session: parsedSession, 
-                name: parsedName, 
-                name2: parsedName2, 
-                time2: parsedTime2, 
-                time4: parsedTime4, 
-                technicalIdentifier: parsedTechnicalIdentifier, 
-                another: parsedAnother, 
-                str: parsedStr, 
-                enu: parsedEnu, 
-            }
-        };
-        return parser(a);
-    }
-    
-    static toJsonCore(a: __A): $J {
-        const writer: (a: __A) => $J = a => {
-            const wrSession: (a: string) => $J = $writeString;
-            const wrName: (a: {
-                s: string,
-            }[]) => $J = a => {
-                const coll = [] as $J[];
-                for (const elem of a) {
-                    const innerWriter: (a: {
-                        s: string,
-                    }) => $J = a => {
-                        const wrS: (a: string) => $J = $writeString;
-                        const ret: $J = {}
-                        ret["s"] = wrS(a.s);
-                        return ret;
-                    }
-                    coll.push(innerWriter(elem));
-                }
-                return coll;
-            }
-            const wrName2: (a: string[]) => $J = a => {
-                const coll = [] as $J[];
-                for (const elem of a) {
-                    const innerWriter: (a: string) => $J = $writeString;
-                    coll.push(innerWriter(elem));
-                }
-                return coll;
-            };
-            const wrTime2: (a: string) => $J = $writeString;
-            const wrTime4: (a: {
-                y: bigint,
-                m: bigint,
-                d: bigint,
-            }) => $J = a => {
-                const wrY: (a: bigint) => $J = $writeI64;
-                const wrM: (a: bigint) => $J = $writeI64;
-                const wrD: (a: bigint) => $J = $writeI64;
-                const ret: $J = {}
-                ret["y"] = wrY(a.y);
-                ret["m"] = wrM(a.m);
-                ret["d"] = wrD(a.d);
-                return ret;
-            }
-            const wrTechnicalIdentifier: (a: { [_: string]: bigint }) => $J = a => {
-                const coll = {} as { [_: string]: $J };
-                for (const k in a) {
-                    const innerWriter: (a: bigint) => $J = $writeI64;
-                    coll[k] = innerWriter(a[k]!);
-                }
-                return coll;
-            };
-            const wrAnother: (a: __B) => $J = a => B.toJsonCore(a);
-            const wrStr: (a: {
-                struct: string,
-                struct2: string,
-            }) => $J = a => {
-                const wrStruct: (a: string) => $J = $writeString;
-                const wrStruct2: (a: string) => $J = $writeString;
-                const ret: $J = {}
-                ret["struct"] = wrStruct(a.struct);
-                ret["struct2"] = wrStruct2(a.struct2);
-                return ret;
-            }
-            const wrEnu: (a: {
-                struct: string
-            } | {
-                struct2: string
-            }) => $J = a => {
-                type retType = {
-                    struct: string
-                } | {
-                    struct2: string
-                };
-                if ("struct" in a) {
-                    const writerInner = $writeString;
-                    return { "struct": writerInner(a.struct) };
-                }
-                if ("struct2" in a) {
-                    const writerInner = $writeString;
-                    return { "struct2": writerInner(a.struct2) };
-                }
-                return $never(a);
-            }
-            const ret: $J = {}
-            ret["s"] = wrSession(a.session);
-            ret["n"] = wrName(a.name);
-            ret["n2"] = wrName2(a.name2);
-            if (a.time2 !== undefined) { ret["t2"] = wrTime2(a.time2); }
-            if (a.time4 !== undefined) { ret["t4"] = wrTime4(a.time4); }
-            ret["ti"] = wrTechnicalIdentifier(a.technicalIdentifier);
-            if (a.another !== undefined) { ret["a"] = wrAnother(a.another); }
-            ret["str"] = wrStr(a.str);
-            ret["enu"] = wrEnu(a.enu);
-            return ret;
-        };
-        return writer(a);
-    }
-    
-    static toJson(a: __A): string {
-        return JSON.stringify(this.toJsonCore(a));
+export type __C = {
+    s: null
+} | {
+    b: __B
+} | {
+    d: {
+        linkname: string,
     }
 }
 
@@ -352,7 +17,7 @@ export class B {
     static fromJson(a: string): __B | Error {
         try { 
             const obj = JSON.parse(a);
-            return this.fromJsonCore(obj);
+            return B.fromJsonCore(obj);
         } catch(e) {
             if (!(e instanceof Error)) { return new Error("caught non error"); }
             return e;
@@ -362,199 +27,87 @@ export class B {
     
     static fromJsonCore(a: $J): __B | Error {
         const parser = (a: $J) => {
-            if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing struct"); }
-            const copycat = { ...a };
-            // for each field: create parsers
-            const parserS = (a: $J) => A.fromJsonCore(a);
-            const parserV = (a: $J) => {
-                if (!(a instanceof Array)) { return new Error("expected array when parsing tuple"); }
-                if (a.length !== 2) { return new Error("wrong tuple length"); }
-                const parser0 = $parseString;
-                const parser1 = $parseString;
-                const parsed0 = parser0(a[0]!);
-                if (parsed0 instanceof Error) { return new Error("failed to parse item #0 in tuple", { cause: parsed0 }); }
-                const parsed1 = parser1(a[1]!);
-                if (parsed1 instanceof Error) { return new Error("failed to parse item #1 in tuple", { cause: parsed1 }); }
-                return [
-                    parsed0,
-                    parsed1,
-                ] as [
-                    string,
-                    string,
-                ];
-            };
-            const parserC = (a: $J) => {
-                if (!(a instanceof Array)) { return new Error("expected array when parsing tuple"); }
-                if (a.length !== 2) { return new Error("wrong tuple length"); }
-                const parser0 = $parseI64;
-                const parser1 = $parseString;
-                const parsed0 = parser0(a[0]!);
-                if (parsed0 instanceof Error) { return new Error("failed to parse item #0 in tuple", { cause: parsed0 }); }
-                const parsed1 = parser1(a[1]!);
-                if (parsed1 instanceof Error) { return new Error("failed to parse item #1 in tuple", { cause: parsed1 }); }
-                return [
-                    parsed0,
-                    parsed1,
-                ] as [
-                    bigint,
-                    string,
-                ];
-            };
-            const parserD = (a: $J) => {
-                if (!(a instanceof Array)) { return new Error("expected array when parsing tuple"); }
-                if (a.length !== 1) { return new Error("wrong tuple length"); }
-                const parser0 = $parseString;
-                const parsed0 = parser0(a[0]!);
-                if (parsed0 instanceof Error) { return new Error("failed to parse item #0 in tuple", { cause: parsed0 }); }
-                return [
-                    parsed0,
-                ] as [string];
-            };
-            const parserMap = (a: $J) => {
-                if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing map"); }
-                const coll = {} as { [i: string]: __A };
-                const parser = (a: $J) => A.fromJsonCore(a);
-                for (const k in a) {
-                    const parsed = parser(a[k]!);
-                    if (parsed instanceof Error) { return new Error("failed to parse map's inner type", { cause: parsed }); } 
-                    coll[k] = parsed;
-                }
-                return coll;
-            };
-            const parserBin = (a: $J) => {
-                if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing map"); }
-                const coll = {} as { [i: string]: Uint8Array[] };
-                const parser = (a: $J) => {
-                    if (!(a instanceof Array)) { return new Error("expected array while parsing list"); }
-                    const coll = [] as Uint8Array[];
-                    const parser = $parseBinary;
-                    for (const elem of a) {
-                        const parsed = parser(elem);
-                        if (parsed instanceof Error) { return new Error("failed to parse list inner type", { cause: parsed }); } 
-                        coll.push(parsed);
-                    }
-                    return coll;
-                };
-                for (const k in a) {
-                    const parsed = parser(a[k]!);
-                    if (parsed instanceof Error) { return new Error("failed to parse map's inner type", { cause: parsed }); } 
-                    coll[k] = parsed;
-                }
-                return coll;
-            };
-            // for required fields only: check presence
-            if (copycat["s"] === undefined) { return new Error("required field 's' (wire name '" + "s" + "') is undefined") }
-            if (copycat["v"] === undefined) { return new Error("required field 'v' (wire name '" + "v" + "') is undefined") }
-            if (copycat["c"] === undefined) { return new Error("required field 'c' (wire name '" + "c" + "') is undefined") }
-            if (copycat["d"] === undefined) { return new Error("required field 'd' (wire name '" + "d" + "') is undefined") }
-            if (copycat["map"] === undefined) { return new Error("required field 'map' (wire name '" + "map" + "') is undefined") }
-            if (copycat["bin"] === undefined) { return new Error("required field 'bin' (wire name '" + "bin" + "') is undefined") }
-            // for each field: parse, respecting requiredness, early return on error
-            const parsedS = parserS(copycat["s"]);
-            if (parsedS instanceof Error) { return new Error("error when parsing field s (wire name '" + "s" + "')", { cause: parsedS }); }
-            const parsedV = parserV(copycat["v"]);
-            if (parsedV instanceof Error) { return new Error("error when parsing field v (wire name '" + "v" + "')", { cause: parsedV }); }
-            const parsedC = parserC(copycat["c"]);
-            if (parsedC instanceof Error) { return new Error("error when parsing field c (wire name '" + "c" + "')", { cause: parsedC }); }
-            const parsedD = parserD(copycat["d"]);
-            if (parsedD instanceof Error) { return new Error("error when parsing field d (wire name '" + "d" + "')", { cause: parsedD }); }
-            const parsedMap = parserMap(copycat["map"]);
-            if (parsedMap instanceof Error) { return new Error("error when parsing field map (wire name '" + "map" + "')", { cause: parsedMap }); }
-            const parsedBin = parserBin(copycat["bin"]);
-            if (parsedBin instanceof Error) { return new Error("error when parsing field bin (wire name '" + "bin" + "')", { cause: parsedBin }); }
-            // for each field: delete field from copycat object
-            delete copycat["s"];
-            delete copycat["v"];
-            delete copycat["c"];
-            delete copycat["d"];
-            delete copycat["map"];
-            delete copycat["bin"];
-            if (Object.keys(copycat).length > 0) { return new Error("unknown fields present: " + Object.keys(copycat).join(", ")); }
-            return {
-                s: parsedS, 
-                v: parsedV, 
-                c: parsedC, 
-                d: parsedD, 
-                map: parsedMap, 
-                bin: parsedBin, 
-            }
+            if (!(a instanceof Array)) { return new Error("expected array when parsing tuple"); }
+            if (a.length !== 2) { return new Error("wrong tuple length"); }
+            const parser0 = $parseString;
+            const parser1 = $parseBoolean;
+            const parsed0 = parser0(a[0]!);
+            if (parsed0 instanceof Error) { return new Error("failed to parse item #0 in tuple", { cause: parsed0 }); }
+            const parsed1 = parser1(a[1]!);
+            if (parsed1 instanceof Error) { return new Error("failed to parse item #1 in tuple", { cause: parsed1 }); }
+            return [
+                parsed0,
+                parsed1,
+            ] as [
+                string,
+                boolean,
+            ];
         };
         return parser(a);
     }
     
-    static toJsonCore(a: __B): $J {
-        const writer: (a: __B) => $J = a => {
-            const wrS: (a: __A) => $J = a => A.toJsonCore(a);
-            const wrV: (a: [
-                string,
-                string,
-            ]) => $J = a => {
-                const writer0 = $writeString;
-                const writer1 = $writeString;
-                const written0 = writer0(a[0]!);
-                const written1 = writer1(a[1]!);
-                return [
-                    written0,
-                    written1,
-                ];
-            }
-            const wrC: (a: [
-                bigint,
-                string,
-            ]) => $J = a => {
-                const writer0 = $writeI64;
-                const writer1 = $writeString;
-                const written0 = writer0(a[0]!);
-                const written1 = writer1(a[1]!);
-                return [
-                    written0,
-                    written1,
-                ];
-            }
-            const wrD: (a: [string]) => $J = a => {
-                const writer0 = $writeString;
-                const written0 = writer0(a[0]!);
-                return [
-                    written0,
-                ];
-            };
-            const wrMap: (a: { [_: string]: __A }) => $J = a => {
-                const coll = {} as { [_: string]: $J };
-                for (const k in a) {
-                    const innerWriter: (a: __A) => $J = a => A.toJsonCore(a);
-                    coll[k] = innerWriter(a[k]!);
-                }
-                return coll;
-            };
-            const wrBin: (a: { [_: string]: Uint8Array[] }) => $J = a => {
-                const coll = {} as { [_: string]: $J };
-                for (const k in a) {
-                    const innerWriter: (a: Uint8Array[]) => $J = a => {
-                        const coll = [] as $J[];
-                        for (const elem of a) {
-                            const innerWriter: (a: Uint8Array) => $J = $writeBinary;
-                            coll.push(innerWriter(elem));
-                        }
-                        return coll;
-                    };
-                    coll[k] = innerWriter(a[k]!);
-                }
-                return coll;
-            };
-            const ret: $J = {}
-            ret["s"] = wrS(a.s);
-            ret["v"] = wrV(a.v);
-            ret["c"] = wrC(a.c);
-            ret["d"] = wrD(a.d);
-            ret["map"] = wrMap(a.map);
-            ret["bin"] = wrBin(a.bin);
-            return ret;
+    static toJsonCore(a: __B): $J | Error {
+        const writer: (a: __B) => $J | Error = a => {
+            const writer0 = $writeString;
+            const writer1 = $writeBoolean;
+            const written0 = writer0(a[0]!);
+            const written1 = writer1(a[1]!);
+            if (written0 instanceof Error) { return written0; }
+            if (written1 instanceof Error) { return written1; }
+            return [
+                written0,
+                written1,
+            ];
         };
         return writer(a);
     }
     
-    static toJson(a: __B): string {
-        return JSON.stringify(this.toJsonCore(a));
+    static toJson(a: __B): string | Error {
+        return JSON.stringify(B.toJsonCore(a));
+    }
+    
+    static fromBinary(a: $B): __B | Error {
+        const parser = (a: $B) => {
+            const segmented = $binParseListOrTuple(a);
+            if (segmented instanceof Error) { return new Error("error when segmenting tuple subarrays", { cause: segmented }); }
+            if (segmented.length !== 2) { return new Error("wrong tuple length"); }
+            const parser0 = $binParseString;
+            const parser1 = $binParseBoolean;
+            const parsed0 = parser0(segmented[0]!);
+            if (parsed0 instanceof Error) { return new Error("failed to parse item #0 in tuple", { cause: parsed0 }); }
+            const parsed1 = parser1(segmented[1]!);
+            if (parsed1 instanceof Error) { return new Error("failed to parse item #1 in tuple", { cause: parsed1 }); }
+            return [
+                parsed0,
+                parsed1,
+            ] as [
+                string,
+                boolean,
+            ];
+        };
+        return parser(a);
+    }
+
+    static toBinaryNested(a: __B): $BNested | Error {
+        const writer: (a: __B) => $BNested | Error = a => {
+            const writer0 = $binWriteString;
+            const writer1 = $binWriteBoolean;
+            const written0 = writer0(a[0]!);
+            const written1 = writer1(a[1]!);
+            if (written0 instanceof Error) { return new Error("error while writing field 0", { cause: written0 }); } 
+            if (written1 instanceof Error) { return new Error("error while writing field 1", { cause: written1 }); } 
+            return [
+                written0,
+                written1,
+            ];
+        };
+        return writer(a);
+    }
+
+    static toBinary(a: __B): $B | Error {
+        const bin = B.toBinaryNested(a);
+        if (bin instanceof Error) { return bin; }
+        return $binConcat(bin);
     }
 }
 
@@ -562,7 +115,7 @@ export class C {
     static fromJson(a: string): __C | Error {
         try { 
             const obj = JSON.parse(a);
-            return this.fromJsonCore(obj);
+            return C.fromJsonCore(obj);
         } catch(e) {
             if (!(e instanceof Error)) { return new Error("caught non error"); }
             return e;
@@ -572,84 +125,207 @@ export class C {
     
     static fromJsonCore(a: $J): __C | Error {
         const parser = (a: $J) => {
-            if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing map"); }
-            const coll = {} as { [i: string]: string };
-            const parser = $parseString;
-            for (const k in a) {
-                const parsed = parser(a[k]!);
-                if (parsed instanceof Error) { return new Error("failed to parse map's inner type", { cause: parsed }); } 
-                coll[k] = parsed;
+            type retType = {
+                s: null
+            } | {
+                b: __B
+            } | {
+                d: {
+                    linkname: string,
+                }
+            };
+            if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing enum"); }
+            const entries = Object.entries(a);
+            if (entries.length !== 1) { return new Error("enum values must contain exactly 1 field"); } 
+            const [k, v] = entries[0]!;
+            switch (k) {
+            case "s": 
+                const parserS = $parseNull;
+                const parsedS = parserS(v);
+                return { s: parsedS } as retType; 
+            break;
+            case "b": 
+                const parserB = (a: $J) => B.fromJsonCore(a);
+                const parsedB = parserB(v);
+                return { b: parsedB } as retType; 
+            break;
+            case "d": 
+                const parserD = (a: $J) => {
+                    if (typeof a !== "object" || a === null || a instanceof Array) { return new Error("expected object when parsing struct"); }
+                    const copycat = { ...a };
+                    // for each field: create parsers
+                    const parserLinkname = $parseString;
+                    // for required fields only: check presence
+                    if (copycat["l"] === undefined) { return new Error("required field 'linkname' (wire name '" + "l" + "') is undefined") }
+                    // for each field: parse, respecting requiredness, early return on error
+                    const parsedLinkname = parserLinkname(copycat["l"]);
+                    if (parsedLinkname instanceof Error) { return new Error("error when parsing field linkname (wire name '" + "l" + "')", { cause: parsedLinkname }); }
+                    // for each field: delete field from copycat object
+                    delete copycat["l"];
+                    if (Object.keys(copycat).length > 0) { return new Error("unknown fields present: " + Object.keys(copycat).join(", ")); }
+                    return {
+                        linkname: parsedLinkname, 
+                    }
+                };
+                const parsedD = parserD(v);
+                return { d: parsedD } as retType; 
+            break;
+            default: 
+                return new Error("unknown variant name while parsing enum, expected one of " + [
+                    "s ('" + "s" + "')",
+                    "b ('" + "b" + "')",
+                    "d ('" + "d" + "')",
+                ].join(" / "));
             }
-            return coll;
         };
         return parser(a);
     }
     
-    static toJsonCore(a: __C): $J {
-        const writer: (a: __C) => $J = a => {
-            const coll = {} as { [_: string]: $J };
-            for (const k in a) {
-                const innerWriter: (a: string) => $J = $writeString;
-                coll[k] = innerWriter(a[k]!);
+    static toJsonCore(a: __C): $J | Error {
+        const writer: (a: __C) => $J | Error = a => {
+            if ("s" in a) {
+                const writerInner: (a: null) => $J | Error = $writeNull;
+                const written = writerInner(a.s);
+                if (written instanceof Error) { return new Error("error while writing variant s", { cause: written }); };
+                return { "s": writerInner(a.s) } as $J;
             }
-            return coll;
+            if ("b" in a) {
+                const writerInner: (a: __B) => $J | Error = a => B.toJsonCore(a);
+                const written = writerInner(a.b);
+                if (written instanceof Error) { return new Error("error while writing variant b", { cause: written }); };
+                return { "b": writerInner(a.b) } as $J;
+            }
+            if ("d" in a) {
+                const writerInner: (a: {
+                    linkname: string,
+                }) => $J | Error = a => {
+                    const writerLinkname: (a: string) => $J | Error = $writeString;
+                    const ret: $J = {}
+                    const writtenLinkname = writerLinkname(a.linkname);
+                    if (writtenLinkname instanceof Error) { return new Error("error while writing linkname", { cause: writtenLinkname }); }
+                    ret["l"] = writtenLinkname;
+                    return ret;
+                }
+                const written = writerInner(a.d);
+                if (written instanceof Error) { return new Error("error while writing variant d", { cause: written }); };
+                return { "d": writerInner(a.d) } as $J;
+            }
+            return $never(a);
         };
         return writer(a);
     }
     
-    static toJson(a: __C): string {
-        return JSON.stringify(this.toJsonCore(a));
+    static toJson(a: __C): string | Error {
+        return JSON.stringify(C.toJsonCore(a));
     }
-}
+    
+    static fromBinary(a: $B): __C | Error {
+        const parser = (a: $B) => {
+            type retType = {
+                s: null
+            } | {
+                b: __B
+            } | {
+                d: {
+                    linkname: string,
+                }
+            };
+            const segmented = $binParseEnum(a);
+            if (segmented instanceof Error) { return new Error("error while segmenting subarrays of enum", { cause: segmented }); }
+            const [variantkey, valuebuf] = segmented;
+            switch (variantkey) {
+            case "s": 
+                const parserS = $binParseNull;
+                const parsedS = parserS(valuebuf);
+                return { s: parsedS } as retType; 
+            break;
+            case "b": 
+                const parserB = (a: $J) => B.fromBinary(a);
+                const parsedB = parserB(valuebuf);
+                return { b: parsedB } as retType; 
+            break;
+            case "d": 
+                const parserD = (a: $B) => {
+                    const rec = $binParseStruct(a);
+                    if (rec instanceof Error) { return new Error("Error while delimiting subbuffers for struct", { cause: rec }); }
+                    const copycat = { ...rec };
+                    // for each field: create parsers
+                    const parserLinkname = $binParseString;
+                    // for required fields only: check presence
+                    if (copycat["l"] === undefined) { return new Error("required field 'linkname' (wire name '" + "l" + "') is undefined") }
+                    // for each field: parse, respecting requiredness, early return on error
+                    const parsedLinkname = parserLinkname(copycat["l"]);
+                    if (parsedLinkname instanceof Error) { return new Error("error when parsing field linkname (wire name '" + "l" + "')", { cause: parsedLinkname }); }
+                    // for each field: delete field from copycat object
+                    delete copycat["l"];
+                    if (Object.keys(copycat).length > 0) { return new Error("unknown fields present: " + Object.keys(copycat).join(", ")); }
+                    return {
+                        linkname: parsedLinkname, 
+                    }
+                };
+                const parsedD = parserD(valuebuf);
+                return { d: parsedD } as retType; 
+            break;
+            default: 
+                return new Error("unknown variant name while parsing enum, expected one of " + [
+                    "s ('" + "s" + "')",
+                    "b ('" + "b" + "')",
+                    "d ('" + "d" + "')",
+                ].join(" / "));
+            }
+        };
+        return parser(a);
+    }
 
-export class D {
-    static fromJson(a: string): __D | Error {
-        try { 
-            const obj = JSON.parse(a);
-            return this.fromJsonCore(obj);
-        } catch(e) {
-            if (!(e instanceof Error)) { return new Error("caught non error"); }
-            return e;
-        }
-        
-    }
-    
-    static fromJsonCore(a: $J): __D | Error {
-        const parser = (a: $J) => {
-            if (!(a instanceof Array)) { return new Error("expected array while parsing list"); }
-            const coll = [] as string[];
-            const parser = $parseString;
-            for (const elem of a) {
-                const parsed = parser(elem);
-                if (parsed instanceof Error) { return new Error("failed to parse list inner type", { cause: parsed }); } 
-                coll.push(parsed);
+    static toBinaryNested(a: __C): $BNested | Error {
+        const writer: (a: __C) => $BNested | Error = a => {
+            if ("s" in a) {
+                const writerInner: (a: null) => $BNested | Error = $binWriteNull;
+                const dataWritten = writerInner(a.s);
+                if (dataWritten instanceof Error) { return new Error("error while writing variant s", { cause: dataWritten }); }
+                const variantKeyWritten = $varStringOf("s");
+                return [variantKeyWritten, $getVarintDelimiter(dataWritten), dataWritten]
             }
-            return coll;
-        };
-        return parser(a);
-    }
-    
-    static toJsonCore(a: __D): $J {
-        const writer: (a: __D) => $J = a => {
-            const coll = [] as $J[];
-            for (const elem of a) {
-                const innerWriter: (a: string) => $J = $writeString;
-                coll.push(innerWriter(elem));
+            if ("b" in a) {
+                const writerInner: (a: __B) => $BNested | Error = a => B.toBinaryNested(a);
+                const dataWritten = writerInner(a.b);
+                if (dataWritten instanceof Error) { return new Error("error while writing variant b", { cause: dataWritten }); }
+                const variantKeyWritten = $varStringOf("b");
+                return [variantKeyWritten, $getVarintDelimiter(dataWritten), dataWritten]
             }
-            return coll;
+            if ("d" in a) {
+                const writerInner: (a: {
+                    linkname: string,
+                }) => $BNested | Error = a => {
+                    const wrLinkname: (a: string) => $BNested | Error = $binWriteString;
+                    const ret: $BNested = [];
+                    const writtenLinkname = wrLinkname(a.linkname);
+                    if (writtenLinkname instanceof Error) { return new Error("error while writing field linkname", { cause: writtenLinkname }); }
+                    ret.push($varStringOf("l"), $getVarintDelimiter(writtenLinkname), writtenLinkname);
+                    return ret;
+                }
+                const dataWritten = writerInner(a.d);
+                if (dataWritten instanceof Error) { return new Error("error while writing variant d", { cause: dataWritten }); }
+                const variantKeyWritten = $varStringOf("d");
+                return [variantKeyWritten, $getVarintDelimiter(dataWritten), dataWritten]
+            }
+            return $never(a);
         };
         return writer(a);
     }
-    
-    static toJson(a: __D): string {
-        return JSON.stringify(this.toJsonCore(a));
+
+    static toBinary(a: __C): $B | Error {
+        const bin = C.toBinaryNested(a);
+        if (bin instanceof Error) { return bin; }
+        return $binConcat(bin);
     }
 }
 
 // BEGIN RUNTIME LIBRARY
 
+type $B = Uint8Array<ArrayBufferLike>;
 type $J = 
-    string | number | boolean | null | { [i: string]: $J } | $J[]
+    string | number | boolean | null | { [i: string]: $J } | $J[];
 
 const $$i64Max = (2n << 63n) - 1n
 const $$i64Min = -1n * (2n << 63n)
@@ -739,7 +415,7 @@ function $tob64(buf: Uint8Array): string {
 
 function $fromb64(b64: string): Uint8Array|Error {
 	if (b64.length % 4 === 1) { return new Error("Invalid input"); }
-	while(b64.length % 4 !== 0) { b64 += "="; }
+	while (b64.length % 4 !== 0) { b64 += "="; }
 	if (b64.length === 0) { return new Uint8Array(0); }
 	const missing = b64[b64.length-2] === "=" ? 2 : b64[b64.length-1] === "=" ? 1 : 0;
     if (b64[b64.length-2] === "=" && b64[b64.length-1] !== "=") { return new Error("malformed base64 input"); }
@@ -761,11 +437,294 @@ function $fromb64(b64: string): Uint8Array|Error {
 	return buf;
 }
 
-function $writeI64(a: bigint): $J { return a.toString(); }
-function $writeU64(a: bigint): $J { return a.toString(); }
-function $writeF64(a: number): $J { return a.toString(); }
-function $writeBoolean(a: boolean): $J { return a; }
-function $writeNull(a: null): $J { return null; }
-function $writeBinary(a: Uint8Array): $J { return $tob64(a) }
-function $writeString(a: string): $J { return a; }
+function $writeI64(a: bigint): $J | Error { 
+    if (a > $$i64Max || a < $$i64Min) { return new Error("i64 out of bounds"); }
+    return a.toString(); 
+}
+function $writeU64(a: bigint): $J | Error { 
+    if (a > $$u64Max || a < $$u64Min) { return new Error("u64 out of bounds"); }
+    return a.toString(); 
+}
+function $writeF64(a: number): $J { 
+    return a.toString(); 
+}
+function $writeBoolean(a: boolean): $J { 
+    return a; 
+}
+function $writeNull(a: null): $J { 
+    return null; 
+}
+function $writeBinary(a: Uint8Array): $J { 
+    return $tob64(a) 
+}
+function $writeString(a: string): $J { 
+    return a; 
+}
 
+// END OF JSON UTILS, BEGIN OF BIN UTILS
+
+type $BNested = $BNested[]|$B
+
+const $lenHelperStore = new WeakMap<$BNested, number>();
+function $bNestedLen(bNested: $BNested): number {
+    const cache = $lenHelperStore.get(bNested);
+    if (cache !== undefined) { return cache; }
+    if (bNested instanceof Uint8Array) { 
+        $lenHelperStore.set(bNested, bNested.length);
+        return bNested.length;
+    } else {
+        let acc = 0;
+        for (const elem of bNested) { acc += $bNestedLen(elem); }
+        $lenHelperStore.set(bNested, acc);
+        return acc;
+    }
+}
+
+function $getVarintDelimiter(bNested: $BNested): $B {
+    const acc: number[] = [];
+    let len = $bNestedLen(bNested);
+    do {
+        acc.push((len & 0x7F) | 0x80);
+        len = len >> 7;
+    } while (len > 0)
+    acc[acc.length-1] = (acc[acc.length-1]!) & 0x7F;
+    return new Uint8Array(acc);
+}
+
+function $varStringOf(string: string): $B {
+    const acc: number[] = [];
+    for (const char of string) {
+        const code = char.charCodeAt(0);
+        acc.push(code | 0x80);
+    }
+    acc[acc.length-1] = (acc[acc.length-1]!) & 0x7F;
+    return new Uint8Array(acc);
+}
+
+function $$bigintSignedToPositive(b: bigint): bigint { return b < 0n ? ((-(b+1n) << 1n) | 1n) : b << 1n; }
+function $$bigintPositiveToSigned(b: bigint): bigint { const sign = b & 1n, val = b >> 1n ; return sign ? -val - 1n : val; }
+function $$ieee754ToBuf(n: number): Uint8Array { const buf = new ArrayBuffer(8); const view = new DataView(buf); view.setFloat64(0, n, true); return new Uint8Array(buf); }
+function $$ieee754FromBuf(bytes: Uint8Array): number { const view = new DataView(bytes.buffer, bytes.byteOffset, 8); return view.getFloat64(0, true); }
+
+function $$legalVarStringCharCode(cc: number): boolean {
+    if (0x61 <= cc && cc <= 0x7A) { return true; } // lowercase
+    if (0x41 <= cc && cc <= 0x5A) { return true; } // uppercase
+    if (0x30 <= cc && cc <= 0x39) { return true; } // digits
+    if (cc === 0x5F || cc === 0x2D) { return true; } // _, -
+    return false;
+}
+
+function $$popVarString(b: $B): { varstring: string, rest: $B } | Error {
+    if (b.length === 0) { return new Error("cannot seek varstring from a 0-length buffer"); }
+    let acc = "";
+    for (let i = 0; i < b.length; i++) {
+        const endMarker = (b[i]! & 0x80) === 0;
+        const value = (b[i]! & 0x7F);
+        if (!$$legalVarStringCharCode(value)) { return new Error("invalid varstring charset"); }
+        acc += String.fromCharCode(value);
+        if (acc.length > 64) { return new Error("varstring did not terminate after 64 bytes"); }
+        if (endMarker) { 
+            return { varstring: acc, rest: b.subarray(i+1) }
+        }
+    }
+    return new Error("attempted to seek unterminating varstring");
+}
+
+function $$seekVarIntAsNumber(b: $B): { varint: number, skip: number } | Error {
+    if (b.length === 0) { return new Error("cannot seek varint from a 0-length buffer"); }
+    let acc = 0;
+    for (let i = 0; i < b.length; i++) {
+        if (i >= 7) { return new Error("cannot ingest more than 49 bits of varint which exceeds js number's precision"); }
+        const endMarker = (b[i]! & 0x80) === 0;
+        const value = (b[i]! & 0x7F);
+        acc |= value << (i*7);
+        if (endMarker) { 
+            return { varint: acc, skip: i+1 }
+        }
+    }
+    return new Error("attempted to seek unterminating varint");
+}
+
+function $$popVarintDelimitedBuf(b: $B): { buf: $B, rest: $B } | Error {
+    const tmp = $$seekVarIntAsNumber(b);
+    if (tmp instanceof Error) { return new Error("malformed varint delimited buffer pattern", { cause: tmp }); }
+    const { varint, skip } = tmp;
+    if ((varint + skip) > b.length) { return new Error("nonterminating list due to elements with length exceeding buffer length"); }
+    return { buf: b.subarray(skip, varint+skip), rest: b.subarray(varint+skip) };
+}
+
+// wire format is always LE
+function $binParseI64(a: $B): bigint | Error {
+    if (a.length > 8) { return new Error("slice is too long for i64 type"); }
+    let acc = 0n;
+    for (let i=0; i<a.length; i++) {
+        acc |= BigInt(a[i]!) << BigInt(i*8);
+    }
+    return $$bigintPositiveToSigned(acc);
+}
+
+function $binParseU64(a: $B): bigint | Error {
+    if (a.length > 8) { return new Error("slice is too long for u64 type"); }
+    let acc = 0n;
+    for (let i=0; i<a.length; i++) {
+        acc |= BigInt(a[i]!) << BigInt(i*8);
+    }
+    return acc;
+}
+
+function $binParseF64(a: $B): number | Error {
+    if (a.length !== 8) { return new Error("slice length is incorrect for f64 type"); }
+    return $$ieee754FromBuf(a);
+}
+
+function $binParseBoolean(a: $B): boolean | Error {
+    if (a.length !== 1) { return new Error("slice length is incorrect for boolean type"); }
+    if (a[0] === 0) { return false; }
+    if (a[0] === 1) { return true; }
+    return new Error("boolean value range error");
+}
+
+function $binParseNull(a: $B): null | Error {
+    if (a.length !== 0) { return new Error("slice length is incorrect for null type"); }
+    return null;
+}
+
+function $binParseBinary(a: $B): Uint8Array | Error {
+    return a;
+}
+
+function $binParseString(a: $B): string | Error {
+    try {
+        return new TextDecoder().decode(a);
+    } catch(e) {
+        if (e instanceof Error) { return new Error("text decode error", { cause: e }); }
+        else { throw e; }
+    }
+}
+
+function $binParseListOrTuple(a: $B): $B[] | Error {
+    const acc = [] as $B[];
+    while (a.length > 0) {
+        const tmp = $$popVarintDelimitedBuf(a);
+        if (tmp instanceof Error) { return new Error("bad list content", { cause: tmp }); }
+        const { buf, rest } = tmp;
+        acc.push(buf);
+        a = rest;
+    }
+    return acc;
+}
+
+function $binParseStruct(a: $B): Record<string, $B> | Error {
+    const acc: Record<string, $B> = Object.create(null);
+    while (a.length > 0) {
+        const tmp = $$popVarString(a);
+        if (tmp instanceof Error) { return new Error("bad struct/enum content", { cause: tmp }); }
+        const { varstring, rest } = tmp;
+        if (varstring in acc) { return new Error("repeated entry in a struct/enum"); }
+        const tmp2 = $$popVarintDelimitedBuf(rest);
+        if (tmp2 instanceof Error) { return new Error("bad struct/enum content", { cause: tmp }); }
+        const { buf, rest: rest2 } = tmp2;
+        acc[varstring] = buf;
+        a = rest2;
+    }
+    return acc;
+}
+
+function $binParseEnum(a: $B): [string, $B] | Error {
+    const tmp = $binParseStruct(a);
+    if (tmp instanceof Error) { return tmp; }
+    const entires = Object.entries(tmp);
+    if (entires.length !== 1) { return new Error("found 0 or multiple entries while parsing enum"); }
+    return entires[0]!;
+}
+
+function $binParseMap(a: $B): Map<string, $B> | Error {
+    const list = $binParseListOrTuple(a);
+    if (list instanceof Error) { return new Error("a valid map buffer should be a valid list buffer", { cause: list }); }
+    if (list.length % 2 !== 0) { return new Error("a map buffer must contain an even number of sub-buffers"); }
+    const acc = new Map<string, $B>();
+    for (let i=0; i<list.length; i+=2) {
+        let mapkey: string;
+        try { 
+            mapkey = new TextDecoder().decode(list[i]); 
+        } catch (e) { 
+            if (e instanceof Error) { return new Error("error decoding mapkey", { cause: e }); }
+            else { throw e; }
+        }
+        if (acc.has(mapkey)) { return new Error("repeated map key in map buffer"); }
+        acc.set(mapkey, list[i+1]!);
+    }
+    return acc;
+}
+
+function $binWriteI64(a: bigint): $B | Error {
+    if (a > $$i64Max) { return new Error("bigint exceeds i64 max value"); }
+    if (a < $$i64Min) { return new Error("bigint exceeds i64 min value"); }
+    let positive = $$bigintSignedToPositive(a);
+    const acc = [] as number[];
+    while (positive !== 0n) {
+        acc.push(Number(positive & 0xFFn));
+        positive = positive >> 8n;
+    }
+    return new Uint8Array(acc);
+}
+
+function $binWriteU64(a: bigint): $B | Error {
+    if (a > $$u64Max) { return new Error("bigint exceeds u64 max value"); }
+    if (a < $$u64Min) { return new Error("bigint exceeds u64 min value"); }
+    const acc = [] as number[];
+    while (a !== 0n) {
+        acc.push(Number(a & 0xFFn));
+        a = a >> 8n;
+    }
+    return new Uint8Array(acc);
+}
+
+function $binWriteF64(a: number): $B {
+    return $$ieee754ToBuf(a);
+}
+
+function $binWriteBoolean(a: boolean): $B {
+    const ret = new Uint8Array(1);
+    ret.fill(a ? 1 : 0);
+    return ret;
+}
+
+function $binWriteNull(a: null): $B {
+    return new Uint8Array(0);
+}
+
+function $binWriteBinary(a: Uint8Array): $B {
+    return a;
+}
+
+function $binWriteString(a: string): $B {
+    return new TextEncoder().encode(a);
+}
+
+function $binConcat(nested: $BNested): $B {
+    if (nested instanceof Uint8Array) { return nested; }
+    const totalLen = $bNestedLen(nested);  
+    const acc = new Uint8Array(totalLen);
+    let i = 0;
+    const flat = (nested as any).flat(Infinity) as Uint8Array[];
+    for (const chunk of flat) {
+        acc.set(chunk, i);
+        i += chunk.length;
+    }
+    return acc;
+}
+
+/**
+ * 
+ * Tuple/List's layout:  VILB(Elem1) + VILB(Elem2) + ...
+ * Map's layout:         VILB(key1) + VILB(Value1) + VILB(key2) + VILB(Value2) + ...  // looks like list!
+ * Struct's layout:      Varstring(key1) + VILB(Value1) + Varstring(key2) + VILB(Value2) + ... 
+ * Enum's layout:        Varstring(VariantKey) + VILB(VariantValue) 
+ * I64/U64's layout:     raw_bits, 2's complement if signed, max 8 bytes
+ * String/Binary layout: raw_content / utf-8
+ * F64's layout:         8_bytes( IEEE754 )
+ * Boolean's layout:     1_byte ( 0x1 / 0x0 )
+ * Null's layout:        Zero-width buffer
+ * 
+ */

@@ -1,7 +1,8 @@
 // BEGIN RUNTIME LIBRARY
 
+type $B = Uint8Array<ArrayBufferLike>;
 type $J = 
-    string | number | boolean | null | { [i: string]: $J } | $J[]
+    string | number | boolean | null | { [i: string]: $J } | $J[];
 
 const $$i64Max = (2n << 63n) - 1n
 const $$i64Min = -1n * (2n << 63n)
@@ -91,7 +92,7 @@ function $tob64(buf: Uint8Array): string {
 
 function $fromb64(b64: string): Uint8Array|Error {
 	if (b64.length % 4 === 1) { return new Error("Invalid input"); }
-	while(b64.length % 4 !== 0) { b64 += "="; }
+	while (b64.length % 4 !== 0) { b64 += "="; }
 	if (b64.length === 0) { return new Uint8Array(0); }
 	const missing = b64[b64.length-2] === "=" ? 2 : b64[b64.length-1] === "=" ? 1 : 0;
     if (b64[b64.length-2] === "=" && b64[b64.length-1] !== "=") { return new Error("malformed base64 input"); }
@@ -113,10 +114,294 @@ function $fromb64(b64: string): Uint8Array|Error {
 	return buf;
 }
 
-function $writeI64(a: bigint): $J { return a.toString(); }
-function $writeU64(a: bigint): $J { return a.toString(); }
-function $writeF64(a: number): $J { return a.toString(); }
-function $writeBoolean(a: boolean): $J { return a; }
-function $writeNull(a: null): $J { return null; }
-function $writeBinary(a: Uint8Array): $J { return $tob64(a) }
-function $writeString(a: string): $J { return a; }
+function $writeI64(a: bigint): $J | Error { 
+    if (a > $$i64Max || a < $$i64Min) { return new Error("i64 out of bounds"); }
+    return a.toString(); 
+}
+function $writeU64(a: bigint): $J | Error { 
+    if (a > $$u64Max || a < $$u64Min) { return new Error("u64 out of bounds"); }
+    return a.toString(); 
+}
+function $writeF64(a: number): $J { 
+    return a.toString(); 
+}
+function $writeBoolean(a: boolean): $J { 
+    return a; 
+}
+function $writeNull(a: null): $J { 
+    return null; 
+}
+function $writeBinary(a: Uint8Array): $J { 
+    return $tob64(a) 
+}
+function $writeString(a: string): $J { 
+    return a; 
+}
+
+// END OF JSON UTILS, BEGIN OF BIN UTILS
+
+type $BNested = $BNested[]|$B
+
+const $lenHelperStore = new WeakMap<$BNested, number>();
+function $bNestedLen(bNested: $BNested): number {
+    const cache = $lenHelperStore.get(bNested);
+    if (cache !== undefined) { return cache; }
+    if (bNested instanceof Uint8Array) { 
+        $lenHelperStore.set(bNested, bNested.length);
+        return bNested.length;
+    } else {
+        let acc = 0;
+        for (const elem of bNested) { acc += $bNestedLen(elem); }
+        $lenHelperStore.set(bNested, acc);
+        return acc;
+    }
+}
+
+function $getVarintDelimiter(bNested: $BNested): $B {
+    const acc: number[] = [];
+    let len = $bNestedLen(bNested);
+    do {
+        acc.push((len & 0x7F) | 0x80);
+        len = len >> 7;
+    } while (len > 0)
+    acc[acc.length-1] = (acc[acc.length-1]!) & 0x7F;
+    return new Uint8Array(acc);
+}
+
+function $varStringOf(string: string): $B {
+    const acc: number[] = [];
+    for (const char of string) {
+        const code = char.charCodeAt(0);
+        acc.push(code | 0x80);
+    }
+    acc[acc.length-1] = (acc[acc.length-1]!) & 0x7F;
+    return new Uint8Array(acc);
+}
+
+function $$bigintSignedToPositive(b: bigint): bigint { return b < 0n ? ((-(b+1n) << 1n) | 1n) : b << 1n; }
+function $$bigintPositiveToSigned(b: bigint): bigint { const sign = b & 1n, val = b >> 1n ; return sign ? -val - 1n : val; }
+function $$ieee754ToBuf(n: number): Uint8Array { const buf = new ArrayBuffer(8); const view = new DataView(buf); view.setFloat64(0, n, true); return new Uint8Array(buf); }
+function $$ieee754FromBuf(bytes: Uint8Array): number { const view = new DataView(bytes.buffer, bytes.byteOffset, 8); return view.getFloat64(0, true); }
+
+function $$legalVarStringCharCode(cc: number): boolean {
+    if (0x61 <= cc && cc <= 0x7A) { return true; } // lowercase
+    if (0x41 <= cc && cc <= 0x5A) { return true; } // uppercase
+    if (0x30 <= cc && cc <= 0x39) { return true; } // digits
+    if (cc === 0x5F || cc === 0x2D) { return true; } // _, -
+    return false;
+}
+
+function $$popVarString(b: $B): { varstring: string, rest: $B } | Error {
+    if (b.length === 0) { return new Error("cannot seek varstring from a 0-length buffer"); }
+    let acc = "";
+    for (let i = 0; i < b.length; i++) {
+        const endMarker = (b[i]! & 0x80) === 0;
+        const value = (b[i]! & 0x7F);
+        if (!$$legalVarStringCharCode(value)) { return new Error("invalid varstring charset"); }
+        acc += String.fromCharCode(value);
+        if (acc.length > 64) { return new Error("varstring did not terminate after 64 bytes"); }
+        if (endMarker) { 
+            return { varstring: acc, rest: b.subarray(i+1) }
+        }
+    }
+    return new Error("attempted to seek unterminating varstring");
+}
+
+function $$seekVarIntAsNumber(b: $B): { varint: number, skip: number } | Error {
+    if (b.length === 0) { return new Error("cannot seek varint from a 0-length buffer"); }
+    let acc = 0;
+    for (let i = 0; i < b.length; i++) {
+        if (i >= 7) { return new Error("cannot ingest more than 49 bits of varint which exceeds js number's precision"); }
+        const endMarker = (b[i]! & 0x80) === 0;
+        const value = (b[i]! & 0x7F);
+        acc |= value << (i*7);
+        if (endMarker) { 
+            return { varint: acc, skip: i+1 }
+        }
+    }
+    return new Error("attempted to seek unterminating varint");
+}
+
+function $$popVarintDelimitedBuf(b: $B): { buf: $B, rest: $B } | Error {
+    const tmp = $$seekVarIntAsNumber(b);
+    if (tmp instanceof Error) { return new Error("malformed varint delimited buffer pattern", { cause: tmp }); }
+    const { varint, skip } = tmp;
+    if ((varint + skip) > b.length) { return new Error("nonterminating list due to elements with length exceeding buffer length"); }
+    return { buf: b.subarray(skip, varint+skip), rest: b.subarray(varint+skip) };
+}
+
+// wire format is always LE
+function $binParseI64(a: $B): bigint | Error {
+    if (a.length > 8) { return new Error("slice is too long for i64 type"); }
+    let acc = 0n;
+    for (let i=0; i<a.length; i++) {
+        acc |= BigInt(a[i]!) << BigInt(i*8);
+    }
+    return $$bigintPositiveToSigned(acc);
+}
+
+function $binParseU64(a: $B): bigint | Error {
+    if (a.length > 8) { return new Error("slice is too long for u64 type"); }
+    let acc = 0n;
+    for (let i=0; i<a.length; i++) {
+        acc |= BigInt(a[i]!) << BigInt(i*8);
+    }
+    return acc;
+}
+
+function $binParseF64(a: $B): number | Error {
+    if (a.length !== 8) { return new Error("slice length is incorrect for f64 type"); }
+    return $$ieee754FromBuf(a);
+}
+
+function $binParseBoolean(a: $B): boolean | Error {
+    if (a.length !== 1) { return new Error("slice length is incorrect for boolean type"); }
+    if (a[0] === 0) { return false; }
+    if (a[0] === 1) { return true; }
+    return new Error("boolean value range error");
+}
+
+function $binParseNull(a: $B): null | Error {
+    if (a.length !== 0) { return new Error("slice length is incorrect for null type"); }
+    return null;
+}
+
+function $binParseBinary(a: $B): Uint8Array | Error {
+    return a;
+}
+
+function $binParseString(a: $B): string | Error {
+    try {
+        return new TextDecoder().decode(a);
+    } catch(e) {
+        if (e instanceof Error) { return new Error("text decode error", { cause: e }); }
+        else { throw e; }
+    }
+}
+
+function $binParseListOrTuple(a: $B): $B[] | Error {
+    const acc = [] as $B[];
+    while (a.length > 0) {
+        const tmp = $$popVarintDelimitedBuf(a);
+        if (tmp instanceof Error) { return new Error("bad list content", { cause: tmp }); }
+        const { buf, rest } = tmp;
+        acc.push(buf);
+        a = rest;
+    }
+    return acc;
+}
+
+function $binParseStruct(a: $B): Record<string, $B> | Error {
+    const acc: Record<string, $B> = Object.create(null);
+    while (a.length > 0) {
+        const tmp = $$popVarString(a);
+        if (tmp instanceof Error) { return new Error("bad struct/enum content", { cause: tmp }); }
+        const { varstring, rest } = tmp;
+        if (varstring in acc) { return new Error("repeated entry in a struct/enum"); }
+        const tmp2 = $$popVarintDelimitedBuf(rest);
+        if (tmp2 instanceof Error) { return new Error("bad struct/enum content", { cause: tmp }); }
+        const { buf, rest: rest2 } = tmp2;
+        acc[varstring] = buf;
+        a = rest2;
+    }
+    return acc;
+}
+
+function $binParseEnum(a: $B): [string, $B] | Error {
+    const tmp = $binParseStruct(a);
+    if (tmp instanceof Error) { return tmp; }
+    const entires = Object.entries(tmp);
+    if (entires.length !== 1) { return new Error("found 0 or multiple entries while parsing enum"); }
+    return entires[0]!;
+}
+
+function $binParseMap(a: $B): Map<string, $B> | Error {
+    const list = $binParseListOrTuple(a);
+    if (list instanceof Error) { return new Error("a valid map buffer should be a valid list buffer", { cause: list }); }
+    if (list.length % 2 !== 0) { return new Error("a map buffer must contain an even number of sub-buffers"); }
+    const acc = new Map<string, $B>();
+    for (let i=0; i<list.length; i+=2) {
+        let mapkey: string;
+        try { 
+            mapkey = new TextDecoder().decode(list[i]); 
+        } catch (e) { 
+            if (e instanceof Error) { return new Error("error decoding mapkey", { cause: e }); }
+            else { throw e; }
+        }
+        if (acc.has(mapkey)) { return new Error("repeated map key in map buffer"); }
+        acc.set(mapkey, list[i+1]!);
+    }
+    return acc;
+}
+
+function $binWriteI64(a: bigint): $B | Error {
+    if (a > $$i64Max) { return new Error("bigint exceeds i64 max value"); }
+    if (a < $$i64Min) { return new Error("bigint exceeds i64 min value"); }
+    let positive = $$bigintSignedToPositive(a);
+    const acc = [] as number[];
+    while (positive !== 0n) {
+        acc.push(Number(positive & 0xFFn));
+        positive = positive >> 8n;
+    }
+    return new Uint8Array(acc);
+}
+
+function $binWriteU64(a: bigint): $B | Error {
+    if (a > $$u64Max) { return new Error("bigint exceeds u64 max value"); }
+    if (a < $$u64Min) { return new Error("bigint exceeds u64 min value"); }
+    const acc = [] as number[];
+    while (a !== 0n) {
+        acc.push(Number(a & 0xFFn));
+        a = a >> 8n;
+    }
+    return new Uint8Array(acc);
+}
+
+function $binWriteF64(a: number): $B {
+    return $$ieee754ToBuf(a);
+}
+
+function $binWriteBoolean(a: boolean): $B {
+    const ret = new Uint8Array(1);
+    ret.fill(a ? 1 : 0);
+    return ret;
+}
+
+function $binWriteNull(a: null): $B {
+    return new Uint8Array(0);
+}
+
+function $binWriteBinary(a: Uint8Array): $B {
+    return a;
+}
+
+function $binWriteString(a: string): $B {
+    return new TextEncoder().encode(a);
+}
+
+function $binConcat(nested: $BNested): $B {
+    if (nested instanceof Uint8Array) { return nested; }
+    const totalLen = $bNestedLen(nested);  
+    const acc = new Uint8Array(totalLen);
+    let i = 0;
+    const flat = (nested as any).flat(Infinity) as Uint8Array[];
+    for (const chunk of flat) {
+        acc.set(chunk, i);
+        i += chunk.length;
+    }
+    return acc;
+}
+
+/**
+ * 
+ * Tuple/List's layout:  VILB(Elem1) + VILB(Elem2) + ...
+ * Map's layout:         VILB(key1) + VILB(Value1) + VILB(key2) + VILB(Value2) + ...  // looks like list!
+ * Struct's layout:      Varstring(key1) + VILB(Value1) + Varstring(key2) + VILB(Value2) + ... 
+ * Enum's layout:        Varstring(VariantKey) + VILB(VariantValue) 
+ * I64/U64's layout:     raw_bits, 2's complement if signed, max 8 bytes
+ * String/Binary layout: raw_content / utf-8
+ * F64's layout:         8_bytes( IEEE754 )
+ * Boolean's layout:     1_byte ( 0x1 / 0x0 )
+ * Null's layout:        Zero-width buffer
+ * 
+ */

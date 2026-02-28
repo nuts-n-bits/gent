@@ -8,12 +8,13 @@ import (
 )
 
 type LnkErrorUnion struct {
-	OneofReadfileErr     error                    `json:"oneofReadfileErr,omitempty"`
-	OneofLexErr          *LnkLexErr               `json:"oneofLexErr,omitempty"`
-	OneofParseErr        *LnkTokenErr1            `json:"oneofParseErr,omitempty"`
-	OneofReservedNameErr *LnkTokenErr1            `json:"oneofReservedNameErr,omitempty"`
-	OneofLcCollisionErr  *[]LcErrorTokenCollision `json:"oneofLcCollisionErr,omitempty"`
-	OneofUndefErr        *[]Token                 `json:"oneofUndefErr,omitempty"`
+	OneofReadfileErr     error                     `json:"oneofReadfileErr,omitempty"`
+	OneofLexErr          *LnkLexErr                `json:"oneofLexErr,omitempty"`
+	OneofParseErr        *LnkTokenErr1             `json:"oneofParseErr,omitempty"`
+	OneofReservedNameErr *LnkTokenErr1             `json:"oneofReservedNameErr,omitempty"`
+	OneofLcCollisionErr  *[]LcErrorTokenCollision  `json:"oneofLcCollisionErr,omitempty"`
+	OneofUndefErr        *[]Token                  `json:"oneofUndefErr,omitempty"`
+	OneofBadWireNameErr  *[]LcErrorIllegalWireName `json:"oneofBadWireNameErr,omitempty"`
 }
 
 type LnkLexErr struct {
@@ -115,12 +116,15 @@ func lnkAbsPathToLcProgram(pathStr string) (LcProgram, *LnkErrorUnion) {
 	if err != nil {
 		return LcProgram{}, &LnkErrorUnion{OneofReservedNameErr: &LnkTokenErr1{ErrToken: *errT, Err: err}}
 	}
-	lcprog, collision, undef := lcCheckProgram2Of3CheckCollisionAndUndefined(astProgram)
+	lcprog, collision, undef, badWireNames := lcCheckProgram2Of3CheckCollisionAndUndefinedAndBadWireName(astProgram)
 	if len(collision) > 0 {
 		return LcProgram{}, &LnkErrorUnion{OneofLcCollisionErr: &collision}
 	}
 	if len(undef) > 0 {
 		return LcProgram{}, &LnkErrorUnion{OneofUndefErr: &undef}
+	}
+	if len(badWireNames) > 0 {
+		return LcProgram{}, &LnkErrorUnion{OneofBadWireNameErr: &badWireNames}
 	}
 	return lcprog, nil
 }
@@ -145,6 +149,9 @@ func (lnkErr LnkErrorUnion) ErrToStr() string {
 	} else if lnkErr.OneofUndefErr != nil {
 		errs := lnkErr.OneofUndefErr
 		return fmt.Sprintf("%d undefs found", len(*errs))
+	} else if lnkErr.OneofBadWireNameErr != nil {
+		errs := lnkErr.OneofBadWireNameErr
+		return fmt.Sprintf("%d bad wire names found", len(*errs))
 	} else {
 		panic("unreachable")
 	}

@@ -1,11 +1,15 @@
-import { A } from "./out"
+import { __B, B } from "./out"
 
-const a = A.fromJson(`
-{"s":"ioiu887","n":[],"n2":[],"ti":{},"str":{"struct":"","struct2":""},"enu":{"struct2":""},"t2":"","t4":{"y":"1799987654345689","m":"","d":""}}
-`)
+const data: __B = -288n;
+const json = B.toJson(data);
+const bin = B.toBinary(data);
+if (json instanceof Error) throw json;
+if (bin instanceof Error) throw bin;
 
-console.log(a)
 
-if (a instanceof Error) { throw a }
 
-console.log(A.toJson(a))
+
+console.log(B.toJson(data))
+console.log(B.toBinary(data))
+console.log(B.fromBinary(bin))
+console.log(B.fromJson(json))

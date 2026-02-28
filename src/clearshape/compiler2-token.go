@@ -43,8 +43,15 @@ func lexTokenizer(program string) ([]Token, int, error) {
 		} else if program[i] == ' ' || program[i] == '\t' || program[i] == '\n' || program[i] == '\r' {
 			i += 1
 		} else if program[i] == '/' && program[i+1] == '/' {
-			for program[i] != '\n' {
-				i += 1
+			for {
+				if i >= len(program) {
+					tokens = append(tokens, Token{Kind: TokenEof, Start: i, End: i})
+					return tokens, 0, nil
+				} else if program[i] != '\n' {
+					i += 1
+				} else {
+					break
+				}
 			}
 		} else if program[i] == '{' {
 			tokens = append(tokens, Token{Kind: TokenOpenBrace, Start: i, End: i + 1})

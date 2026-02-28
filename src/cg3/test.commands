@@ -1,0 +1,31 @@
+command Arsync "arsync" {
+    arg  digit;
+    arg digit;
+    -s --session-id: letter.digit(0..)
+    -S --session-secret: letter.digit.'+/'(0..99);
+    -c --case-id: lowercase.digits(0..99)[0..1];
+    -C --case-number: string.decimal(0..99)[0..1];
+}
+
+command Addrev "addrev" {
+    arg: reserved;
+    -r --rev-id: string.udecimal(0-99)?;
+    -t --timestamp: string.isotimestamp();
+}
+
+
+
+
+
+
+command Instance "instance" {
+    arg instance-name: string;
+    arg tags: string[];            // only the last argument definition can have a [] modifier
+    -t --timestamp: isotimestamp;
+    -4 -ipv4: hex(8)[..99];        // -4 can be followed by up to 99 entries of 8-long hex strings
+    -6 -ipv6: base64(16)[..99];    // base64 encoding of 16-long byte buffer, actual length to be 64 = 16*4
+    -4+ -ipv4+: base16(4)[..99];   // -4+: base 16 encoding of 4-long byte buffer
+}
+
+// instance node5e vps vpn vpp -t 2014-12-14T05:54:33Z -4 137.49.63.110 142.100.52.113
+
